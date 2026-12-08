@@ -26,6 +26,7 @@ SAMPLES_PER_SEG = 400  # samples per guide segment
 NODETYPES = "sodipodi:nodetypes"
 SHAPES = (inkex.Rectangle, inkex.Circle, inkex.Ellipse, inkex.Line,
           inkex.Polyline, inkex.Polygon)
+GEOMETRY = {"x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "x1", "y1", "x2", "y2", "points", "d"}
 
 
 def bez(p, t):
@@ -144,7 +145,12 @@ class BendAlongPath(EffectExtension):
         # Turn simple shapes into paths so they can bend.
         for el in list(target.descendants()):
             if isinstance(el, SHAPES) and el is not guide_el:
-                el.replace_with(el.to_path_element())
+                path = el.to_path_element()
+                # to_path_element keeps only style and transform; keep id, fill="..." and Ink/Stitch attributes too.
+                for key, value in el.attrib.items():
+                    if key not in GEOMETRY and key not in path.attrib:
+                        path.set(key, value)
+                el.replace_with(path)
         paths = [e for e in target.descendants() if isinstance(e, PathElement)]
         if isinstance(target, PathElement):
             paths = [target]
